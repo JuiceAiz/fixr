@@ -135,9 +135,9 @@ export const providers: Provider[] = [
     initials: 'RC',
     color: 'cyan',
     image: unsplash('photo-1507591064344-4c6ce005b128', 240),
-    cover: unsplash('photo-1631545806609-4c141f6d46c9', 1200),
+    cover: unsplash('photo-1621905252507-b35492cc74b4', 1200),
     portfolio: [
-      unsplash('photo-1631545806609-4c141f6d46c9', 640),
+      unsplash('photo-1621905252507-b35492cc74b4', 640),
       unsplash('photo-1621905252507-b35492cc74b4', 640),
       unsplash('photo-1581092918056-0c4c3acd3789', 640),
     ],

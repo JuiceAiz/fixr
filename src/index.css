@@ -24,22 +24,6 @@
   color-scheme: light;
 }
 
-html[data-theme='dark'] {
-  color-scheme: dark;
-  color: #e4edf7;
-  background: #101923;
-  --ink: #e4edf7;
-  --muted: #9eafc0;
-  --blue: #70aaff;
-  --blue-dark: #91bdff;
-  --blue-pale: #1b2c40;
-  --line: #2a3948;
-  --surface: #18232f;
-  --green: #63d1a1;
-  --canvas: #101923;
-  --shadow-card: 0 8px 26px rgba(0, 0, 0, .2);
-}
-
 * { box-sizing: border-box; }
 
 body {

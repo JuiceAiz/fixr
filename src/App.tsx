@@ -25,13 +25,11 @@ import {
   MapPin,
   MessageCircle,
   MessagesSquare,
-  Moon,
   Paintbrush,
   Plus,
   SendHorizontal,
   ReceiptText,
   Search,
-  Sun,
   Settings2,
   ShieldCheck,
   Sparkles,
@@ -73,7 +71,6 @@ type AppState = {
   savedProviders: string[]
   providerId: string
   conversations: Record<string, ChatMessage[]>
-  theme: 'light' | 'dark'
 }
 
 const STORAGE_KEY = 'fixr-website-state'
@@ -121,7 +118,6 @@ const defaultAppState: AppState = {
   savedProviders: [],
   providerId: 'femi-plumbing',
   conversations: { 'femi-plumbing': EXISTING_FEMI_MESSAGES },
-  theme: 'light',
 }
 
 function pageFromPathname(pathname: string): Page {
@@ -138,7 +134,8 @@ function readAppState(): AppState {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (!stored) return { ...defaultAppState, page: pageFromPathname(path), providerId: pathProviderId ?? pathConversationProviderId ?? defaultAppState.providerId }
-    const saved = JSON.parse(stored) as Partial<AppState>
+    const saved = JSON.parse(stored) as Partial<AppState> & { theme?: string }
+    delete saved.theme
     return {
       ...defaultAppState,
       ...saved,
@@ -174,8 +171,6 @@ function App() {
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(app))
-    document.documentElement.dataset.theme = app.theme
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', app.theme === 'dark' ? '#101923' : '#f3f6fa')
   }, [app])
 
   useEffect(() => {
@@ -316,10 +311,6 @@ function App() {
     setToast('Saved browser data was cleared')
   }
 
-  const toggleTheme = () => {
-    setApp((current) => ({ ...current, theme: current.theme === 'light' ? 'dark' : 'light' }))
-  }
-
   const navigateToHelp = () => navigate('help')
 
   const conversationProviders = providers.filter((provider) => app.conversations[provider.id])
@@ -438,7 +429,7 @@ function App() {
   }
 
   return (
-    <div className={`app-shell theme-${app.theme}`}>
+    <div className="app-shell">
       <aside className="sidebar">
         <button className="brand" onClick={() => navigate('home')} aria-label="Fixr home">
           <span className="brand-mark">f</span>
@@ -481,9 +472,8 @@ function App() {
             <MapPin size={16} /><span>{location}</span><ChevronDown size={15} />
           </button>
           <div className="topbar-right">
-            <button className="theme-control" role="switch" aria-checked={app.theme === 'dark'} aria-label={`Switch to ${app.theme === 'dark' ? 'light' : 'dark'} mode`} onClick={toggleTheme}>
-              <span className="theme-switch-track"><Sun size={13} /><span className="theme-switch-thumb" /><Moon size={13} /></span>
-              <span className="theme-control-label">{app.theme === 'dark' ? 'Dark' : 'Light'}</span>
+            <button className="button button-primary topbar-cta" onClick={() => navigate('providers')}>
+              <Search size={16} /><span>Find a pro</span>
             </button>
             <button className="icon-button notification-button" aria-label="Open notifications" onClick={() => navigate('notifications')}>
               <Bell size={19} />
@@ -525,7 +515,7 @@ function App() {
           {app.page === 'complete' && <CompletePage reviewSubmitted={app.reviewSubmitted} onReview={() => navigate('review')} onReceipt={() => navigate('receipt')} onHome={() => navigate('home')} />}
           {app.page === 'review' && <ReviewPage rating={rating} setRating={setRating} review={review} setReview={setReview} onSubmit={submitReview} />}
           {app.page === 'receipt' && <ReceiptPage onBack={() => navigate('complete')} onDownload={() => window.print()} />}
-          {app.page === 'settings' && <SettingsPage onReset={resetWebsiteData} savedCount={app.savedProviders.length} theme={app.theme} onToggleTheme={toggleTheme} onAccount={() => navigate('account')} onSaved={() => navigate('saved')} onPrivacy={() => navigate('privacy')} onHelp={navigateToHelp} onAbout={() => navigate('about')} onProviderJoin={() => navigate('join')} />}
+          {app.page === 'settings' && <SettingsPage onReset={resetWebsiteData} savedCount={app.savedProviders.length} onBrowse={() => navigate('providers')} onAccount={() => navigate('account')} onSaved={() => navigate('saved')} onPrivacy={() => navigate('privacy')} onHelp={navigateToHelp} onAbout={() => navigate('about')} onProviderJoin={() => navigate('join')} />}
           {app.page === 'notifications' && <NotificationsPage stage={app.stage} conversationCount={conversationProviders.length} onOpenBooking={() => navigate(app.stage === 'completed' ? 'complete' : 'tracking')} onOpenMessages={() => navigate('messages')} />}
           {app.page === 'help' && <HelpPage onAccount={() => navigate('account')} onBrowse={() => navigate('providers')} />}
           {app.page === 'about' && <AboutPage onBrowse={() => navigate('providers')} onJoin={() => navigate('join')} />}
@@ -765,7 +755,7 @@ function ChatPage({ provider, messages, message, setMessage, onSend, onBook, sta
             {entry.sender === 'provider' && <span className="mini-avatar"><img src={provider.image} alt="" /></span>}
             {entry.content}<small>{entry.time}{entry.sender === 'customer' && <CheckCheck size={12} />}</small>
           </div>
-        )) : <div className="chat-empty"><span className="chat-empty-icon"><MessagesSquare size={20} /></span><strong>Your conversation starts here.</strong><span>Tell {provider.name.split(' ')[0]} what you need help with.</span></div>}
+        )) : <div className="chat-empty"><span className="chat-empty-icon"><MessagesSquare size={20} /></span><strong>Your conversation starts here.</strong><span>Tell {provider.name.split(' ')[0].replace(/[’']s$/, '')} what you need help with.</span></div>}
         {hasExistingConversation && stage ? (
           <div className="chat-quote accepted-quote"><div><Info size={15} /> SAMPLE BOOKING</div><strong>Pipe leak repair</strong><span>Tuesday · 9:00 AM</span><b>₦17,000</b><small>Example inspection estimate: ₦19,500</small><button className="button button-outline button-small" onClick={onBook}>View sample journey <ArrowRight size={14} /></button></div>
         ) : hasExistingConversation && (
@@ -904,8 +894,8 @@ function ReceiptPage({ onBack, onDownload }: { onBack: () => void; onDownload: (
   return <div className="receipt-page"><div className="page-intro"><div><div className="eyebrow">CASE-STUDY PREVIEW</div><h2>Sample cost summary</h2><p>Illustrative job costs from the case-study flow.</p></div><button className="button button-outline" onClick={onBack}><ArrowLeft size={15} /> Back</button></div><section className="content-card receipt-card"><div className="receipt-success"><span><Info size={18} /></span><h3>No payment was made</h3><p>This printable summary is not a receipt or proof of payment.</p></div><div className="receipt-meta receipt-service"><span>Provider<strong>Femi Plumbing Pro (sample)</strong></span><span>Service<strong>Pipe leak repair (sample)</strong></span><span>Area<strong>Port Harcourt (example)</strong></span></div><div className="price-lines receipt-prices"><span>Labour<strong>₦15,000</strong></span><span>Call-out fee<strong>₦2,000</strong></span><span>Shut-off valve<strong>₦2,500</strong></span><span className="total-line">Example total<strong>₦19,500</strong></span></div><div className="receipt-released"><Info size={18} /><span><strong>Sample data only</strong><small>No provider, bank, or payment service was contacted.</small></span></div><button className="button button-primary" onClick={onDownload}><FileText size={16} /> Print or save summary</button><p className="receipt-demo-note">A live receipt requires a connected booking and payment backend.</p></section></div>
 }
 
-function SettingsPage({ onReset, savedCount, theme, onToggleTheme, onAccount, onSaved, onPrivacy, onHelp, onAbout, onProviderJoin }: { onReset: () => void; savedCount: number; theme: 'light' | 'dark'; onToggleTheme: () => void; onAccount: () => void; onSaved: () => void; onPrivacy: () => void; onHelp: () => void; onAbout: () => void; onProviderJoin: () => void }) {
-  return <div className="settings-page"><div className="page-intro"><div><div className="eyebrow">MAKE FIXR YOURS</div><h2>Settings</h2><p>Manage your account, preferences, and saved providers.</p></div></div><section className="settings-grid"><article className="content-card settings-section"><h3>Appearance</h3><div className="settings-action-row"><span className="setting-icon">{theme === 'dark' ? <Moon /> : <Sun />}</span><span><strong>Dark mode</strong><small>Choose a comfortable theme for this device.</small></span><button className="theme-control settings-theme-control" role="switch" aria-checked={theme === 'dark'} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} onClick={onToggleTheme}><span className="theme-switch-track"><Sun size={13} /><span className="theme-switch-thumb" /><Moon size={13} /></span><span className="theme-control-label">{theme === 'dark' ? 'Dark' : 'Light'}</span></button></div></article><article className="content-card settings-section"><h3>Account</h3><button className="settings-action-row" onClick={onAccount}><span className="setting-icon"><UserRound /></span><span><strong>Sign in or manage account</strong><small>Connect a Supabase account when configured.</small></span><ChevronRight size={16} /></button><button className="settings-action-row" onClick={onProviderJoin}><span className="setting-icon"><Wrench /></span><span><strong>Join as a provider</strong><small>Submit a listing for review.</small></span><ChevronRight size={16} /></button></article><article className="content-card settings-section"><h3>Your activity</h3><button className="settings-action-row" onClick={onSaved}><span className="setting-icon"><Bookmark /></span><span><strong>Saved providers</strong><small>{savedCount} saved provider{savedCount === 1 ? '' : 's'} on this device.</small></span><ChevronRight size={16} /></button></article><article className="content-card settings-section"><h3>Privacy &amp; support</h3><button className="settings-action-row" onClick={onPrivacy}><span className="setting-icon"><ShieldCheck /></span><span><strong>Privacy &amp; safety</strong><small>Learn what this site does and does not provide.</small></span><ChevronRight size={16} /></button><button className="settings-action-row" onClick={onHelp}><span className="setting-icon"><CircleHelp /></span><span><strong>Help centre</strong><small>Answers to common questions.</small></span><ChevronRight size={16} /></button><button className="settings-action-row" onClick={onAbout}><span className="setting-icon"><Info /></span><span><strong>About Fixr</strong><small>Learn about the marketplace and its current status.</small></span><ChevronRight size={16} /></button></article><article className="content-card settings-section settings-clear"><h3>Clear this device</h3><p>Remove Fixr’s locally saved preferences, shortlist, and case-study progress from this browser.</p><button className="button button-outline" onClick={onReset}><ArrowDownLeft size={16} /> Clear browser data</button></article></section><p className="privacy-note"><Info size={15} /> Provider discovery uses illustrative sample listings until a live marketplace backend is connected. No payment is processed by Fixr.</p></div>
+function SettingsPage({ onReset, savedCount, onBrowse, onAccount, onSaved, onPrivacy, onHelp, onAbout, onProviderJoin }: { onReset: () => void; savedCount: number; onBrowse: () => void; onAccount: () => void; onSaved: () => void; onPrivacy: () => void; onHelp: () => void; onAbout: () => void; onProviderJoin: () => void }) {
+  return <div className="settings-page"><div className="page-intro"><div><div className="eyebrow">MAKE FIXR YOURS</div><h2>Settings</h2><p>Manage your account, preferences, and saved providers.</p></div></div><section className="settings-grid"><article className="content-card settings-section"><h3>Discover services</h3><p>Browse local example profiles and find the right trade for your job.</p><button className="button button-primary" onClick={onBrowse}><Search size={16} /> Explore providers</button></article><article className="content-card settings-section"><h3>Account</h3><button className="settings-action-row" onClick={onAccount}><span className="setting-icon"><UserRound /></span><span><strong>Sign in or manage account</strong><small>Connect a Supabase account when configured.</small></span><ChevronRight size={16} /></button><button className="settings-action-row" onClick={onProviderJoin}><span className="setting-icon"><Wrench /></span><span><strong>Join as a provider</strong><small>Submit a listing for review.</small></span><ChevronRight size={16} /></button></article><article className="content-card settings-section"><h3>Your activity</h3><button className="settings-action-row" onClick={onSaved}><span className="setting-icon"><Bookmark /></span><span><strong>Saved providers</strong><small>{savedCount} saved provider{savedCount === 1 ? '' : 's'} on this device.</small></span><ChevronRight size={16} /></button></article><article className="content-card settings-section"><h3>Privacy &amp; support</h3><button className="settings-action-row" onClick={onPrivacy}><span className="setting-icon"><ShieldCheck /></span><span><strong>Privacy &amp; safety</strong><small>Learn what this site does and does not provide.</small></span><ChevronRight size={16} /></button><button className="settings-action-row" onClick={onHelp}><span className="setting-icon"><CircleHelp /></span><span><strong>Help centre</strong><small>Answers to common questions.</small></span><ChevronRight size={16} /></button><button className="settings-action-row" onClick={onAbout}><span className="setting-icon"><Info /></span><span><strong>About Fixr</strong><small>Learn about the marketplace and its current status.</small></span><ChevronRight size={16} /></button></article><article className="content-card settings-section settings-clear"><h3>Clear this device</h3><p>Remove Fixr’s locally saved preferences, shortlist, and case-study progress from this browser.</p><button className="button button-outline" onClick={onReset}><ArrowDownLeft size={16} /> Clear browser data</button></article></section><p className="privacy-note"><Info size={15} /> Provider discovery uses illustrative sample listings until a live marketplace backend is connected. No payment is processed by Fixr.</p></div>
 }
 
 export default App
