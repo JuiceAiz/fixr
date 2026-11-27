@@ -198,7 +198,6 @@ button { border: 0; cursor: pointer; }
 .profile-cover::before, .profile-cover::after { position: absolute; width: 300px; height: 300px; border: 1px solid rgba(255,255,255,.13); border-radius: 50%; content: ''; }
 .profile-cover::before { top: -182px; left: 18%; }.profile-cover::after { top: -144px; left: 27%; width: 225px; height: 225px; }
 .cover-grid { position: absolute; inset: 0; opacity: .14; background-image: linear-gradient(rgba(255,255,255,.22) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.22) 1px, transparent 1px); background-size: 31px 31px; mask-image: linear-gradient(90deg, transparent, #000); }
-.cover-stamp { position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 6px 8px; border: 1px solid rgba(255,255,255,.28); border-radius: 7px; background: rgba(9,29,53,.35); color: white; font-size: 8px; font-weight: 700; letter-spacing: .5px; }
 .profile-head { display: flex; align-items: center; gap: 13px; padding: 0 20px 18px; }
 .profile-head > .avatar { margin-top: -26px; outline: 4px solid #fff; }
 .profile-name { min-width: 0; padding-top: 10px; }
@@ -623,4 +622,216 @@ button { border: 0; cursor: pointer; }
   .location-switch { max-width: 132px; overflow: hidden; }
   .location-switch span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .topbar-right { gap: 5px; }
+}
+
+.avatar-sign-in { border-color: transparent; background: var(--blue-pale); color: var(--blue); }
+.top-account-button { cursor: pointer; font-size: 13px; font-weight: 700; }
+.theme-control { display: inline-flex; min-height: 34px; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); }
+.theme-control:hover { border-color: #9cbbe0; }
+.theme-switch-track { position: relative; display: inline-flex; width: 42px; height: 23px; align-items: center; justify-content: space-between; padding: 3px; border-radius: 20px; background: #e8eef5; color: #64788c; }
+.theme-switch-track > svg { position: relative; z-index: 1; width: 12px; height: 12px; }
+.theme-switch-thumb { position: absolute; top: 2px; left: 2px; width: 19px; height: 19px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(20, 38, 58, .22); transition: transform .18s ease; }
+.theme-control[aria-checked='true'] .theme-switch-thumb { transform: translateX(19px); }
+.theme-control-label { color: var(--ink); font-size: 9px; font-weight: 700; }
+.settings-theme-control { margin-left: auto; }
+
+.theme-dark { color: var(--ink); }
+.theme-dark .sidebar,
+.theme-dark .topbar,
+.theme-dark .mobile-nav { border-color: var(--line); background: rgba(24, 37, 50, .96); }
+.theme-dark .topbar { background: rgba(24, 37, 50, .94); }
+.theme-dark .nav-button { color: #b0bfce; }
+.theme-dark .nav-button:hover,
+.theme-dark .account-chip:hover { background: #263746; color: var(--ink); }
+.theme-dark .nav-button.active { background: #263b52; color: #9fc5ff; }
+.theme-dark .sidebar-label,
+.theme-dark .site-footer,
+.theme-dark .site-footer button { color: #9aabbb; }
+.theme-dark .location-switch { color: #c3ceda; }
+.theme-dark .location-switch:hover { background: #263746; }
+.theme-dark .account-chip > svg { color: #a9b8c7; }
+.theme-dark .icon-button,
+.theme-dark .button-outline,
+.theme-dark .category-chip,
+.theme-dark .category-mobile-select button,
+.theme-dark .directory-toolbar,
+.theme-dark .conversation-search,
+.theme-dark .directory-select select,
+.theme-dark .provider-card,
+.theme-dark .directory-card,
+.theme-dark .conversation-card,
+.theme-dark .booking-card,
+.theme-dark .content-card,
+.theme-dark .arrival-card,
+.theme-dark .profile-hero,
+.theme-dark .profile-stats,
+.theme-dark .chat-profile,
+.theme-dark .chat-message.theirs,
+.theme-dark .chat-quote,
+.theme-dark .chat-composer,
+.theme-dark .chat-composer input,
+.theme-dark .notification-item,
+.theme-dark .help-topic,
+.theme-dark .about-principles article,
+.theme-dark .provider-application,
+.theme-dark .conversation-tags i,
+.theme-dark .settings-theme-control {
+  border-color: var(--line);
+  background-color: var(--surface);
+  color: var(--ink);
+}
+.theme-dark .chat-panel { border-color: var(--line); background: var(--surface-subtle); }
+.theme-dark .chat-composer input { background: var(--surface-subtle); }
+.theme-dark .button-outline:hover,
+.theme-dark .category-chip:hover,
+.theme-dark .category-chip.selected { border-color: #48617a; background: #263b52; color: #b6d2fb; }
+.theme-dark .profile-save,
+.theme-dark .directory-bookmark { border-color: var(--line); background: var(--surface-raised); color: #c1ccd8; }
+.theme-dark .profile-save.is-saved,
+.theme-dark .directory-bookmark[aria-pressed='true'] { background: #263b52; color: #a9caff; }
+.theme-dark .location-menu { border-color: var(--line); background: var(--surface-raised); color: var(--ink); }
+.theme-dark .location-menu button { border-color: transparent; background: transparent; color: var(--ink); }
+.theme-dark .location-menu button:hover { background: #2a4057; }
+.theme-dark .search-bar,
+.theme-dark .trust-stats,
+.theme-dark .aside-card,
+.theme-dark .empty-bookings,
+.theme-dark .empty-search,
+.theme-dark .notification-empty,
+.theme-dark .chat-empty,
+.theme-dark .settings-action-row:hover { border-color: var(--line); background: var(--surface-subtle); }
+.theme-dark .welcome-row,
+.theme-dark .about-hero { border-color: #344a61; background: linear-gradient(110deg, #1a2a3a, #22374d); }
+.theme-dark .welcome-row p,
+.theme-dark .welcome-row .eyebrow,
+.theme-dark .about-hero p { color: #b4c2d0; }
+.theme-dark .visual-stamp,
+.theme-dark .visual-tool,
+.theme-dark .aside-illustration,
+.theme-dark .stat-blue,
+.theme-dark .empty-icon,
+.theme-dark .chat-empty-icon,
+.theme-dark .help-icon,
+.theme-dark .setting-icon { border-color: var(--line); background: #263b52; color: #9fc5ff; }
+.theme-dark .search-bar input,
+.theme-dark .conversation-search input,
+.theme-dark .auth-form input,
+.theme-dark .provider-application input,
+.theme-dark .provider-application textarea,
+.theme-dark .provider-application select { background-color: var(--surface-subtle); color: var(--ink); }
+.theme-dark .search-bar input::placeholder,
+.theme-dark .conversation-search input::placeholder,
+.theme-dark .auth-form input::placeholder,
+.theme-dark .provider-application input::placeholder,
+.theme-dark .provider-application textarea::placeholder { color: #9aabbb; }
+.theme-dark .provider-info > small,
+.theme-dark .provider-meta,
+.theme-dark .provider-distance,
+.theme-dark .featured-foot > span,
+.theme-dark .page-intro p,
+.theme-dark .directory-location,
+.theme-dark .directory-score,
+.theme-dark .directory-card-body > p,
+.theme-dark .profile-name p,
+.theme-dark .profile-name > span,
+.theme-dark .about-card > p,
+.theme-dark .conversation-copy > small,
+.theme-dark .conversation-time,
+.theme-dark .chat-message small,
+.theme-dark .chat-protection,
+.theme-dark .chat-composer-note,
+.theme-dark .chat-quote > span,
+.theme-dark .chat-quote > small,
+.theme-dark .booking-details,
+.theme-dark .booking-card-bottom,
+.theme-dark .booking-top p,
+.theme-dark .booking-help,
+.theme-dark .tracking-address small,
+.theme-dark .tracking-pro small,
+.theme-dark .completion-pro small,
+.theme-dark .before-after > div small,
+.theme-dark .privacy-note,
+.theme-dark .privacy-content p,
+.theme-dark .receipt-demo-note,
+.theme-dark .help-topic p,
+.theme-dark .help-contact small,
+.theme-dark .about-disclosure,
+.theme-dark .settings-section > p,
+.theme-dark .settings-action-row small,
+.theme-dark .auth-setup,
+.theme-dark .join-benefits > p { color: var(--muted); }
+.theme-dark .provider-info > strong,
+.theme-dark .directory-name,
+.theme-dark .directory-card strong,
+.theme-dark .conversation-copy strong,
+.theme-dark .chat-message strong,
+.theme-dark .chat-quote > strong,
+.theme-dark .booking-card h3,
+.theme-dark .settings-section h3,
+.theme-dark .settings-action-row strong,
+.theme-dark .tracking-address strong,
+.theme-dark .tracking-pro strong,
+.theme-dark .price-lines > span strong,
+.theme-dark .help-topic summary,
+.theme-dark .help-contact strong,
+.theme-dark .about-principles h3,
+.theme-dark .privacy-content strong,
+.theme-dark .auth-form label,
+.theme-dark .provider-application label,
+.theme-dark .provider-application h3,
+.theme-dark .join-benefits h3,
+.theme-dark .notification-empty strong { color: var(--ink); }
+.theme-dark .provider-card-actions,
+.theme-dark .featured-foot,
+.theme-dark .booking-details,
+.theme-dark .journey-heading,
+.theme-dark .tracking-address,
+.theme-dark .before-after,
+.theme-dark .price-lines > span,
+.theme-dark .settings-action-row,
+.theme-dark .privacy-content > div { border-color: var(--line); }
+.theme-dark .service-tags > span,
+.theme-dark .credential-row span,
+.theme-dark .mini-steps i,
+.theme-dark .conversation-tags i { background: #263746; color: #b4c7db; }
+.theme-dark .conversation-tags em,
+.theme-dark .notification-chat,
+.theme-dark .account-check { background: #1e3b32; color: #78d6b0; }
+.theme-dark .marketplace-notice { border-color: #6a5834; background: #30291c; color: #d3c39e; }
+.theme-dark .marketplace-notice strong,
+.theme-dark .marketplace-notice a { color: #f0dda9; }
+.theme-dark .pro-tip-card,
+.theme-dark .inspection-card { border-color: #5c4d34; background: linear-gradient(145deg, #2d291f, #28251e); }
+.theme-dark .help-card { border-color: var(--line); background: var(--surface-subtle); }
+.theme-dark .pro-tip-card strong,
+.theme-dark .inspection-head strong,
+.theme-dark .inspection-note { color: #e4d6bb; }
+.theme-dark .pro-tip-card p,
+.theme-dark .inspection-head small { color: #c0b292; }
+.theme-dark .help-card strong,
+.theme-dark .safe-note strong,
+.theme-dark .protected-note strong { color: var(--ink); }
+.theme-dark .help-card p,
+.theme-dark .safe-note small,
+.theme-dark .protected-note small { color: var(--muted); }
+.theme-dark .chat-protection { border-color: #344c63; background: #23384d; color: #b4c3d2; }
+.theme-dark .chat-protection strong { color: var(--ink); }
+.theme-dark .chat-composer-note { color: var(--muted); }
+.theme-dark .inspection-note { border-color: #514632; background: rgba(20, 20, 18, .38); }
+.theme-dark .inspection-icon,
+.theme-dark .needs-approval { background: #44391f; color: #e7bd6e; }
+.theme-dark .complete-banner,
+.theme-dark .protected-note-large { border-color: #315746; background: #1b3028; }
+.theme-dark .protected-note,
+.theme-dark .safe-note,
+.theme-dark .booking-help,
+.theme-dark .messages-footnote { border-color: var(--line); background: var(--surface-subtle); }
+.theme-dark .settings-action-row { background: transparent; color: var(--ink); }
+.theme-dark .directory-trade { background: rgba(18, 38, 61, .8); color: #fff; }
+.theme-dark .theme-switch-track { background: #344656; color: #bdc9d4; }
+.theme-dark .theme-switch-thumb { background: #e7eef6; }
+.theme-dark .image-dialog-backdrop { background: rgba(0, 0, 0, .88); }
+
+@media (max-width: 620px) {
+  .top-account-button { width: 33px; height: 33px; }
 }
