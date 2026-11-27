@@ -1,9 +1,9 @@
 # Fixr
 
 Fixr is a responsive home-services marketplace website built with React,
-TypeScript, and Vite. Its screens follow the Fixr case-study flow: browse
-service profiles, start provider-specific conversations, and follow a sample
-quote and booking journey.
+TypeScript, and Vite. Browse provider profiles, save listings, start
+provider-specific conversations, manage an account, and explore the booking
+interface.
 
 ## Run locally
 
@@ -33,10 +33,10 @@ Never put a Supabase service-role key in the browser app or repository.
 
 Provider discovery currently uses illustrative profiles and Unsplash imagery;
 these are not real listings, reviews, verification records, or evidence of
-work. The Femi conversation and booking path are a case-study preview saved in
-the current browser. No real message is delivered, provider is notified,
-booking is created, or payment is processed. Provider applications are stored
-as unavailable/pending listings and are not published to customers.
+work. Conversations start empty. Messages are saved in the current browser and
+are not delivered or shared with a provider. No booking is created and no
+payment is processed. Provider applications are stored as unavailable/pending
+listings and are not published to customers.
 
 The Supabase migration also defines tables and row-level security for
 conversations, messages, bookings, booking events, reviews, and saved

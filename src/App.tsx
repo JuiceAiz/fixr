@@ -25,6 +25,7 @@ import {
   MapPin,
   MessageCircle,
   MessagesSquare,
+  Moon,
   Paintbrush,
   Plus,
   SendHorizontal,
@@ -34,6 +35,7 @@ import {
   ShieldCheck,
   Sparkles,
   Star,
+  Sun,
   UserRound,
   Wrench,
   Zap,
@@ -71,6 +73,7 @@ type AppState = {
   savedProviders: string[]
   providerId: string
   conversations: Record<string, ChatMessage[]>
+  theme: 'light' | 'dark'
 }
 
 const STORAGE_KEY = 'fixr-website-state'
@@ -94,13 +97,6 @@ const ROUTES: Record<Page, string> = {
   join: '/become-a-provider',
   account: '/account',
 }
-const EXISTING_FEMI_MESSAGES: ChatMessage[] = [
-  { sender: 'customer', content: 'Hi, I have a leak under my kitchen sink. Could you take a look?', time: '9:41 AM' },
-  { sender: 'provider', content: 'Hi Amara! I can help with that. A photo would help me understand what’s going on.', time: '9:43 AM' },
-  { sender: 'customer', content: 'It’s dripping from the pipe joint. I can do Tuesday morning.', time: '9:45 AM' },
-  { sender: 'provider', content: 'Thanks, that looks like a worn joint. I can repair it Tuesday at 9:00 AM.', time: '9:46 AM' },
-]
-
 const categories = [
   { name: 'Plumbing', icon: Wrench },
   { name: 'Cleaning', icon: Sparkles },
@@ -117,7 +113,8 @@ const defaultAppState: AppState = {
   reviewSubmitted: false,
   savedProviders: [],
   providerId: 'femi-plumbing',
-  conversations: { 'femi-plumbing': EXISTING_FEMI_MESSAGES },
+  conversations: {},
+  theme: 'light',
 }
 
 function pageFromPathname(pathname: string): Page {
@@ -134,20 +131,20 @@ function readAppState(): AppState {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (!stored) return { ...defaultAppState, page: pageFromPathname(path), providerId: pathProviderId ?? pathConversationProviderId ?? defaultAppState.providerId }
-    const saved = JSON.parse(stored) as Partial<AppState> & { theme?: string }
-    delete saved.theme
+    const saved = JSON.parse(stored) as Partial<AppState>
     return {
       ...defaultAppState,
       ...saved,
       page: pageFromPathname(window.location.pathname),
       providerId: pathProviderId ?? pathConversationProviderId ?? saved.providerId ?? defaultAppState.providerId,
-      conversations: {
-        ...defaultAppState.conversations,
-        ...saved.conversations,
-      },
+      savedProviders: Array.isArray(saved.savedProviders) ? saved.savedProviders.filter((id): id is string => typeof id === 'string') : [],
+      stage: null,
+      reviewSubmitted: false,
+      conversations: {},
+      theme: saved.theme === 'dark' ? 'dark' : 'light',
     }
   } catch {
-    return defaultAppState
+    return { ...defaultAppState, page: pageFromPathname(path), providerId: pathProviderId ?? pathConversationProviderId ?? defaultAppState.providerId }
   }
 }
 
@@ -171,6 +168,8 @@ function App() {
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(app))
+    document.documentElement.dataset.theme = app.theme
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', app.theme === 'dark' ? '#111b26' : '#f3f6fa')
   }, [app])
 
   useEffect(() => {
@@ -262,12 +261,6 @@ function App() {
     navigate('providers')
   }
 
-  const acceptBooking = () => {
-    setApp((current) => ({ ...current, stage: 'confirmed' }))
-    navigate('tracking')
-    setToast('Sample booking journey started on this device')
-  }
-
   const confirmInspection = () => {
     setApp((current) => ({ ...current, stage: 'completed' }))
     navigate('complete')
@@ -313,7 +306,7 @@ function App() {
 
   const navigateToHelp = () => navigate('help')
 
-  const conversationProviders = providers.filter((provider) => app.conversations[provider.id])
+  const conversationProviders = providers.filter((provider) => Object.hasOwn(app.conversations, provider.id))
   const savedProviders = providers.filter((provider) => app.savedProviders.includes(provider.id))
 
   const setStage = (stage: BookingStage) => setApp((current) => ({ ...current, stage }))
@@ -429,7 +422,7 @@ function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell theme-${app.theme}`}>
       <aside className="sidebar">
         <button className="brand" onClick={() => navigate('home')} aria-label="Fixr home">
           <span className="brand-mark">f</span>
@@ -456,8 +449,8 @@ function App() {
             <button onClick={navigateToHelp}>How it works <ArrowRight size={14} /></button>
           </div>
           <button className="account-chip" onClick={() => navigate('account')}>
-            <span className="avatar avatar-customer">{accountUser?.email?.slice(0, 1).toUpperCase() ?? 'G'}</span>
-            <span className="account-copy"><strong>{accountUser?.email ?? 'Guest account'}</strong><small>{accountUser ? 'Signed in' : 'Sign in to manage account'}</small></span>
+            <span className={`avatar avatar-customer${accountUser ? '' : ' avatar-sign-in'}`}>{accountUser ? accountUser.email?.slice(0, 1).toUpperCase() : <UserRound size={16} />}</span>
+            <span className="account-copy"><strong>{accountUser?.email ?? 'Sign in to Fixr'}</strong><small>{accountUser ? 'Signed in' : 'Sign in or create an account'}</small></span>
             {accountUser ? <ChevronDown size={16} /> : <LogIn size={16} />}
           </button>
         </div>
@@ -478,7 +471,9 @@ function App() {
             <button className="icon-button notification-button" aria-label="Open notifications" onClick={() => navigate('notifications')}>
               <Bell size={19} />
             </button>
-            <button className="avatar avatar-customer top-avatar" aria-label="Open account" onClick={() => navigate('account')}>{accountUser?.email?.slice(0, 1).toUpperCase() ?? 'G'}</button>
+            <button className="icon-button top-account-button" aria-label={accountUser ? 'Open account' : 'Sign in to Fixr'} onClick={() => navigate('account')}>
+              {accountUser ? accountUser.email?.slice(0, 1).toUpperCase() : <UserRound size={18} />}
+            </button>
           </div>
           {locationOpen && <div className="location-menu" role="menu" aria-label="Choose an example service area"><strong>Choose an example area</strong>{['Port Harcourt, Rivers', 'Lagos, Lagos', 'Abuja, FCT', 'Benin City, Edo'].map((city) => <button key={city} role="menuitem" onClick={() => notifyLocation(city)}><MapPin size={14} />{city}{city === location && <Check size={14} />}</button>)}</div>}
         </header>
@@ -508,14 +503,14 @@ function App() {
           {app.page === 'providers' && <DirectoryPage providersList={providers} category={activeCategory} setCategory={setActiveCategory} searchValue={searchValue} onSearchChange={setSearchValue} sortOrder={sortOrder} setSortOrder={setSortOrder} savedProviders={app.savedProviders} onSave={toggleSaved} onProvider={openProvider} onMessage={openConversation} location={location} onLocation={() => setLocationOpen(true)} />}
           {app.page === 'saved' && <SavedPage savedProviders={savedProviders} onBrowse={() => navigate('providers')} onProvider={openProvider} onMessage={openConversation} onRemove={toggleSaved} />}
           {app.page === 'provider' && <ProviderPage provider={activeProvider} saved={isSaved} onSave={() => toggleSaved(activeProvider.id)} onMessage={() => openConversation(activeProvider.id)} onBook={() => openConversation(activeProvider.id)} onPhoto={(photo) => setDialog(photo)} onHelp={navigateToHelp} />}
-          {app.page === 'chat' && <ChatPage provider={activeProvider} messages={app.conversations[app.providerId] ?? []} message={message} setMessage={setMessage} onSend={sendMessage} onBook={acceptBooking} stage={app.providerId === 'femi-plumbing' ? app.stage : null} onProvider={() => openProvider(activeProvider.id)} />}
+          {app.page === 'chat' && <ChatPage provider={activeProvider} messages={app.conversations[app.providerId] ?? []} message={message} setMessage={setMessage} onSend={sendMessage} onProvider={() => openProvider(activeProvider.id)} />}
           {app.page === 'bookings' && <BookingsPage stage={app.stage} onOpen={() => navigate(app.stage === 'completed' ? 'complete' : 'tracking')} onBrowse={() => navigate('providers')} onHelp={navigateToHelp} />}
           {app.page === 'messages' && <MessagesPage conversationProviders={conversationProviders} conversations={app.conversations} onOpen={openConversation} onBrowse={() => navigate('providers')} />}
           {app.page === 'tracking' && <TrackingPage stage={app.stage ?? 'confirmed'} onArrive={() => { setStage('inspection'); setToast('Sample journey advanced. Review the example price change.') }} onApprove={confirmInspection} onChat={() => openConversation('femi-plumbing')} onReceipt={() => navigate('receipt')} />}
           {app.page === 'complete' && <CompletePage reviewSubmitted={app.reviewSubmitted} onReview={() => navigate('review')} onReceipt={() => navigate('receipt')} onHome={() => navigate('home')} />}
           {app.page === 'review' && <ReviewPage rating={rating} setRating={setRating} review={review} setReview={setReview} onSubmit={submitReview} />}
           {app.page === 'receipt' && <ReceiptPage onBack={() => navigate('complete')} onDownload={() => window.print()} />}
-          {app.page === 'settings' && <SettingsPage onReset={resetWebsiteData} savedCount={app.savedProviders.length} onBrowse={() => navigate('providers')} onAccount={() => navigate('account')} onSaved={() => navigate('saved')} onPrivacy={() => navigate('privacy')} onHelp={navigateToHelp} onAbout={() => navigate('about')} onProviderJoin={() => navigate('join')} />}
+          {app.page === 'settings' && <SettingsPage onReset={resetWebsiteData} savedCount={app.savedProviders.length} theme={app.theme} onToggleTheme={() => setApp((current) => ({ ...current, theme: current.theme === 'light' ? 'dark' : 'light' }))} onBrowse={() => navigate('providers')} onAccount={() => navigate('account')} onSaved={() => navigate('saved')} onPrivacy={() => navigate('privacy')} onHelp={navigateToHelp} onAbout={() => navigate('about')} onProviderJoin={() => navigate('join')} />}
           {app.page === 'notifications' && <NotificationsPage stage={app.stage} conversationCount={conversationProviders.length} onOpenBooking={() => navigate(app.stage === 'completed' ? 'complete' : 'tracking')} onOpenMessages={() => navigate('messages')} />}
           {app.page === 'help' && <HelpPage onAccount={() => navigate('account')} onBrowse={() => navigate('providers')} />}
           {app.page === 'about' && <AboutPage onBrowse={() => navigate('providers')} onJoin={() => navigate('join')} />}
@@ -557,7 +552,7 @@ function SectionHeading({ title, link, onClick }: { title: string; link?: string
 }
 
 function MarketplaceNotice() {
-  return <div className="marketplace-notice"><Info size={16} /><span><strong>Marketplace setup is not connected yet.</strong> Profiles and images are illustrative examples. Configure a live provider data source before publishing listings.</span><a href="/help">Setup information</a></div>
+  return <div className="marketplace-notice"><Info size={16} /><span><strong>The Fixr marketplace is not live yet.</strong> Provider profiles and photos are illustrative, and conversations stay on this device until the backend is connected.</span><a href="/help">Setup information</a></div>
 }
 
 function ProviderAvatar({ provider, size = 'normal' }: { provider: Provider; size?: 'normal' | 'large' }) {
@@ -613,13 +608,12 @@ function HomePage({
         <div className="welcome-visual" aria-hidden="true">
           <div className="visual-orbit orbit-one" /><div className="visual-orbit orbit-two" />
           <div className="visual-spark spark-one">✳</div><div className="visual-spark spark-two">✦</div>
-          <span className="visual-stamp"><Info size={16} /> SAMPLE PROFILES</span>
           <span className="visual-tool"><Wrench size={34} /></span>
         </div>
       </section>
 
       <div className="trust-stats">
-        <div><span className="stat-icon stat-blue"><UserRound size={17} /></span><strong>{providersList.length}</strong><small>sample profiles</small></div>
+        <div><span className="stat-icon stat-blue"><UserRound size={17} /></span><strong>{providersList.length}</strong><small>providers</small></div>
         <div><span className="stat-icon stat-green"><CheckCheck size={17} /></span><strong>Local</strong><small>services in one place</small></div>
         <div><span className="stat-icon stat-gold"><Star size={17} /></span><strong>Clear<span className="stat-denom"> quotes</span></strong><small>before booking</small></div>
         <div className="stats-note"><ShieldCheck size={16} /> Review the price before a job</div>
@@ -669,7 +663,7 @@ function HomePage({
                 </article>
               ))}
             </div>
-          ) : <div className="empty-search"><Search size={20} /><strong>No matching sample profiles</strong><span>Try Port Harcourt, another trade, or clear the search filters.</span><button className="button button-outline button-small" onClick={() => { onSearchChange(''); onCategory('All services') }}>Clear filters</button></div>}
+          ) : <div className="empty-search"><Search size={20} /><strong>No matching providers</strong><span>Try Port Harcourt, another trade, or clear the search filters.</span><button className="button button-outline button-small" onClick={() => { onSearchChange(''); onCategory('All services') }}>Clear filters</button></div>}
           <SectionHeading title="Start with a clear agreement" link="Browse profiles" onClick={onViewAll} />
           <div className="how-it-works-grid">
             <article><span>01</span><strong>Compare profiles</strong><small>Review a provider’s service area and listed skills.</small></article>
@@ -708,7 +702,7 @@ function ProviderPage({ provider, saved, onSave, onMessage, onBook, onPhoto, onH
     <div className="detail-layout">
       <div className="detail-main">
         <div className="profile-hero">
-          <div className="profile-cover"><img className="profile-cover-image" src={provider.cover} alt={`${provider.name} work`} /><span className="cover-grid" />          <span className="cover-stamp"><Info size={15} /> SAMPLE PROFILE</span></div>
+            <div className="profile-cover"><img className="profile-cover-image" src={provider.cover} alt={`${provider.name} work`} /><span className="cover-grid" /></div>
           <div className="profile-head">
             <ProviderAvatar provider={provider} size="large" />
             <div className="profile-name"><h2>{provider.name} {provider.verified && <BadgeCheck className="verified-icon" size={20} fill="currentColor" />}</h2><p>{provider.trade}</p><span><MapPin size={13} /> {provider.location}</span></div>
@@ -716,21 +710,21 @@ function ProviderPage({ provider, saved, onSave, onMessage, onBook, onPhoto, onH
           </div>
         </div>
         <div className="profile-stats">
-          <div><strong>Sample</strong><small>illustrative listing</small></div>
+          <div><strong>Profile</strong><small>provider details</small></div>
           <div><strong>No reviews</strong><small>not a live provider</small></div>
           <div><strong>{provider.trade}</strong><small>example service</small></div>
           <div><strong>{provider.location.split(',')[0]}</strong><small>example area</small></div>
         </div>
-        <section className="content-card about-card"><SectionHeading title="About this sample profile" /><p>{provider.description}</p><div className="credential-row"><span><Info size={17} /> Not verified or bookable</span><span><MapPin size={17} /> Example area: {provider.location}</span></div></section>
+        <section className="content-card about-card"><SectionHeading title={`About ${provider.name}`} /><p>{provider.description}</p><div className="credential-row"><span><Info size={17} /> Not verified or bookable</span><span><MapPin size={17} /> Example area: {provider.location}</span></div></section>
         <section className="content-card"><SectionHeading title="Services" /><div className="service-tags">{provider.skills.map((skill) => <span key={skill}>{skill}</span>)}</div></section>
-        <section className="content-card"><SectionHeading title="Work photos" link={`${provider.portfolio.length} photos`} /><div className="work-samples">{provider.portfolio.map((photo, index) => <button key={photo} className="work-sample work-photo" aria-label={`View work photo ${index + 1}`} onClick={() => onPhoto(photo)}><img src={photo} alt={`Example ${provider.trade.toLowerCase()} work, image ${index + 1}`} loading="lazy" /></button>)}</div><p className="subtle-copy"><Info size={14} /> Portfolio images are illustrative stock photos, not verified job evidence.</p></section>
+        <section className="content-card"><SectionHeading title="Work photos" link={`${provider.portfolio.length} photos`} /><div className="work-samples">{provider.portfolio.map((photo, index) => <button key={photo} className="work-sample work-photo" aria-label={`View work photo ${index + 1}`} onClick={() => onPhoto(photo)}><img src={photo} alt={`${provider.trade} work photo ${index + 1}`} loading="lazy" /></button>)}</div><p className="subtle-copy"><Info size={14} /> Photos are illustrative and are not verified job evidence.</p></section>
         <section className="content-card review-card"><SectionHeading title="Customer reviews" /><div className="empty-reviews"><Star size={19} /><strong>No customer reviews</strong><span>Reviews can appear when a live booking and review service are connected.</span></div></section>
       </div>
       <aside className="booking-aside content-card">
-        <span className="availability"><Info size={14} /> SAMPLE PROFILE</span>
+        <span className="availability"><Info size={14} /> PROVIDER PROFILE</span>
         <h3>Talk through your job</h3><p>Get a clear quote before you book. No surprises, no pressure.</p>
         <div className="quote-range"><small>Pricing</small><strong>{provider.price}</strong></div>
-        <button className="button button-primary button-block" onClick={onMessage}><MessageCircle size={17} /> Open chat preview</button>
+        <button className="button button-primary button-block" onClick={onMessage}><MessageCircle size={17} /> Message provider</button>
         <button className="button button-outline button-block" onClick={onBook}><CalendarDays size={16} /> Discuss a booking</button>
         <div className="protected-note"><Info size={17} /><span><strong>Example only</strong><small>Bookings, provider availability, and payment are not connected.</small></span></div>
         <button className="text-link help-link" onClick={onHelp}>How Fixr works <ArrowRight size={14} /></button>
@@ -739,28 +733,21 @@ function ProviderPage({ provider, saved, onSave, onMessage, onBook, onPhoto, onH
   )
 }
 
-function ChatPage({ provider, messages, message, setMessage, onSend, onBook, stage, onProvider }: { provider: Provider; messages: ChatMessage[]; message: string; setMessage: (value: string) => void; onSend: (event: FormEvent<HTMLFormElement>) => void; onBook: () => void; stage: BookingStage | null; onProvider: () => void }) {
-  const hasExistingConversation = provider.id === 'femi-plumbing'
+function ChatPage({ provider, messages, message, setMessage, onSend, onProvider }: { provider: Provider; messages: ChatMessage[]; message: string; setMessage: (value: string) => void; onSend: (event: FormEvent<HTMLFormElement>) => void; onProvider: () => void }) {
   return (
     <div className="chat-layout">
       <section className="chat-panel">
         <div className="chat-profile">
-          <button className="chat-provider-link" onClick={onProvider}><ProviderAvatar provider={provider} /><span><strong>{provider.name}</strong><small><Info size={12} /> Sample profile · not connected</small></span></button>
+          <button className="chat-provider-link" onClick={onProvider}><ProviderAvatar provider={provider} /><span><strong>{provider.name}</strong><small><Info size={12} /> Provider profile · not connected</small></span></button>
           <button className="icon-button chat-profile-button" aria-label="View provider profile" onClick={onProvider}><UserRound size={18} /></button>
         </div>
-        <div className="chat-protection"><Info size={16} /><span><strong>Local chat preview.</strong> Messages are stored in this browser and are not delivered.</span></div>
-        <div className="chat-date">CASE-STUDY CONVERSATION</div>
+        <div className="chat-protection"><Info size={16} /><span><strong>Messages stay on this device.</strong> They are not delivered to the provider yet.</span></div>
         {messages.length ? messages.map((entry, index) => (
           <div key={`${entry.time}-${index}`} className={`chat-message ${entry.sender === 'customer' ? 'mine' : 'theirs'}`}>
             {entry.sender === 'provider' && <span className="mini-avatar"><img src={provider.image} alt="" /></span>}
             {entry.content}<small>{entry.time}{entry.sender === 'customer' && <CheckCheck size={12} />}</small>
           </div>
-        )) : <div className="chat-empty"><span className="chat-empty-icon"><MessagesSquare size={20} /></span><strong>Your conversation starts here.</strong><span>Tell {provider.name.split(' ')[0].replace(/[’']s$/, '')} what you need help with.</span></div>}
-        {hasExistingConversation && stage ? (
-          <div className="chat-quote accepted-quote"><div><Info size={15} /> SAMPLE BOOKING</div><strong>Pipe leak repair</strong><span>Tuesday · 9:00 AM</span><b>₦17,000</b><small>Example inspection estimate: ₦19,500</small><button className="button button-outline button-small" onClick={onBook}>View sample journey <ArrowRight size={14} /></button></div>
-        ) : hasExistingConversation && (
-          <div className="chat-quote"><div><Sparkles size={15} /> CASE-STUDY QUOTE</div><strong>Pipe leak repair</strong><span>Tuesday · 9:00 AM</span><b>₦17,000</b><small>Example only · ₦15,000 labour + ₦2,000 call-out</small><button className="button button-primary button-small" onClick={onBook}>Continue sample journey <ArrowRight size={14} /></button></div>
-        )}
+        )) : <div className="chat-empty"><span className="chat-empty-icon"><MessagesSquare size={20} /></span><strong>Your conversation starts here.</strong><span>Send a message to {provider.name} to get started.</span></div>}
         <div className="chat-composer-note"><Info size={14} /> Messages stay on this device until messaging is connected.</div>
         <form className="chat-composer" onSubmit={onSend}><button className="composer-attach" type="button" disabled title="Photo sharing is unavailable until cloud storage is connected" aria-label="Photo sharing unavailable until storage is configured"><Camera size={19} /></button><input value={message} onChange={(event) => setMessage(event.target.value)} placeholder="Write a message..." aria-label="Write a message" /><button className="send-button" type="submit" aria-label="Send message"><SendHorizontal size={17} /></button></form>
       </section>
@@ -794,7 +781,7 @@ function BookingsPage({ stage, onOpen, onBrowse, onHelp }: { stage: BookingStage
 function MessagesPage({ conversationProviders, conversations, onOpen, onBrowse }: { conversationProviders: Provider[]; conversations: Record<string, ChatMessage[]>; onOpen: (providerId: string) => void; onBrowse: () => void }) {
   const [query, setQuery] = useState('')
   const filtered = conversationProviders.filter((provider) => provider.name.toLowerCase().includes(query.toLowerCase()))
-  return <div className="messages-page"><div className="page-intro"><div><div className="eyebrow">YOUR CONVERSATIONS</div><h2>Good work starts with a chat.</h2><p>Talk details, share photos, and agree on the price before booking.</p></div><button className="button button-primary" onClick={onBrowse}><Plus size={16} /> New message</button></div><label className="conversation-search"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search conversations" aria-label="Search conversations" /></label>{filtered.length ? <div className="conversation-list">{filtered.map((provider) => { const latest = conversations[provider.id]?.at(-1); return <button key={provider.id} className="conversation-card" onClick={() => onOpen(provider.id)}><ProviderAvatar provider={provider} /><span className="conversation-copy"><strong>{provider.name} {provider.verified && <BadgeCheck className="verified-icon" size={15} fill="currentColor" />}</strong><small>{latest?.content ?? 'Your conversation is ready. Send a message to get started.'}</small><span className="conversation-tags">{provider.id === 'femi-plumbing' && <><i>Existing conversation</i><em>Quote sent</em></>}</span></span><span className="conversation-time">{latest?.time ?? 'New'}<ChevronRight size={16} /></span></button> })}</div> : <div className="empty-bookings"><span className="empty-icon"><MessagesSquare size={24} /></span><h3>{query ? 'No matching conversations.' : 'Start a conversation.'}</h3><p>{query ? 'Try another provider name.' : 'Choose a local provider to open a new, empty conversation.'}</p><button className="button button-primary" onClick={onBrowse}>Find a provider <ArrowRight size={15} /></button></div>}<div className="messages-footnote"><ShieldCheck size={16} /> Only Femi has an existing conversation. Messaging another pro starts a fresh thread.</div></div>
+  return <div className="messages-page"><div className="page-intro"><div><div className="eyebrow">YOUR CONVERSATIONS</div><h2>Good work starts with a chat.</h2><p>Talk details, share photos, and agree on the price before booking.</p></div><button className="button button-primary" onClick={onBrowse}><Plus size={16} /> New message</button></div><label className="conversation-search"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search conversations" aria-label="Search conversations" /></label>{filtered.length ? <div className="conversation-list">{filtered.map((provider) => { const latest = conversations[provider.id]?.at(-1); return <button key={provider.id} className="conversation-card" onClick={() => onOpen(provider.id)}><ProviderAvatar provider={provider} /><span className="conversation-copy"><strong>{provider.name} {provider.verified && <BadgeCheck className="verified-icon" size={15} fill="currentColor" />}</strong><small>{latest?.content ?? 'Your conversation is ready. Send a message to get started.'}</small></span><span className="conversation-time">{latest?.time ?? 'New'}<ChevronRight size={16} /></span></button> })}</div> : <div className="empty-bookings"><span className="empty-icon"><MessagesSquare size={24} /></span><h3>{query ? 'No matching conversations.' : 'No conversations yet.'}</h3><p>{query ? 'Try another provider name.' : 'Choose a provider to start a new conversation.'}</p><button className="button button-primary" onClick={onBrowse}>Find a provider <ArrowRight size={15} /></button></div>}<div className="messages-footnote"><ShieldCheck size={16} /> Messages are saved on this device and will not be delivered until messaging is connected.</div></div>
 }
 
 function DirectoryPage({ providersList, category, setCategory, searchValue, onSearchChange, sortOrder, setSortOrder, savedProviders, onSave, onProvider, onMessage, location, onLocation }: { providersList: Provider[]; category: string; setCategory: (value: string) => void; searchValue: string; onSearchChange: (value: string) => void; sortOrder: string; setSortOrder: (value: string) => void; savedProviders: string[]; onSave: (id: string) => void; onProvider: (id: string) => void; onMessage: (id: string) => void; location: string; onLocation: () => void }) {
@@ -807,11 +794,11 @@ function DirectoryPage({ providersList, category, setCategory, searchValue, onSe
       return matchesQuery && matchesCategory && matchesLocation
     })
     .sort((a, b) => sortOrder === 'name' ? a.name.localeCompare(b.name) : 0)
-  return <div className="directory-page"><MarketplaceNotice /><div className="page-intro"><div><div className="eyebrow">LOCAL SERVICE PROFILES</div><h2>Find the right person for the job.</h2><p>Browse example profiles, compare listed skills, and start a conversation.</p></div><button className="button button-outline" onClick={onLocation}><MapPin size={15} /> {location}</button></div><div className="directory-toolbar"><label className="conversation-search"><Search size={17} /><input value={searchValue} onChange={(event) => onSearchChange(event.target.value)} placeholder="Search a trade, skill, or provider" aria-label="Search local providers" /></label><label className="directory-select"><span>Service</span><select value={category} onChange={(event) => setCategory(event.target.value)}><option>All services</option>{categories.map(({ name }) => <option key={name}>{name}</option>)}</select></label><label className="directory-select"><span>Sort by</span><select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}><option value="recommended">Recommended</option><option value="name">Name</option></select></label><span className="verification-note"><ShieldCheck size={15} /> Verification status not available</span></div><p className="results-count">{filtered.length} sample profile{filtered.length === 1 ? '' : 's'}</p>{filtered.length ? <div className="directory-grid">{filtered.map((provider) => <ProviderDirectoryCard key={provider.id} provider={provider} saved={savedProviders.includes(provider.id)} onSave={() => onSave(provider.id)} onProfile={() => onProvider(provider.id)} onMessage={() => onMessage(provider.id)} />)}</div> : <div className="empty-bookings"><span className="empty-icon"><Search size={23} /></span><h3>No matching profiles.</h3><p>Adjust your search or clear the service filter to browse all sample listings.</p><button className="button button-outline" onClick={() => { onSearchChange(''); setCategory('All services') }}>Clear filters</button></div>}</div>
+  return <div className="directory-page"><MarketplaceNotice /><div className="page-intro"><div><div className="eyebrow">LOCAL SERVICE PROFILES</div><h2>Find the right person for the job.</h2><p>Browse local services, compare listed skills, and start a conversation.</p></div><button className="button button-outline" onClick={onLocation}><MapPin size={15} /> {location}</button></div><div className="directory-toolbar"><label className="conversation-search"><Search size={17} /><input value={searchValue} onChange={(event) => onSearchChange(event.target.value)} placeholder="Search a trade, skill, or provider" aria-label="Search local providers" /></label><label className="directory-select"><span>Service</span><select value={category} onChange={(event) => setCategory(event.target.value)}><option>All services</option>{categories.map(({ name }) => <option key={name}>{name}</option>)}</select></label><label className="directory-select"><span>Sort by</span><select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}><option value="recommended">Recommended</option><option value="name">Name</option></select></label><span className="verification-note"><ShieldCheck size={15} /> Provider verification is not available</span></div><p className="results-count">{filtered.length} provider{filtered.length === 1 ? '' : 's'}</p>{filtered.length ? <div className="directory-grid">{filtered.map((provider) => <ProviderDirectoryCard key={provider.id} provider={provider} saved={savedProviders.includes(provider.id)} onSave={() => onSave(provider.id)} onProfile={() => onProvider(provider.id)} onMessage={() => onMessage(provider.id)} />)}</div> : <div className="empty-bookings"><span className="empty-icon"><Search size={23} /></span><h3>No matching providers.</h3><p>Adjust your search or clear the service filter to browse available listings.</p><button className="button button-outline" onClick={() => { onSearchChange(''); setCategory('All services') }}>Clear filters</button></div>}</div>
 }
 
 function ProviderDirectoryCard({ provider, saved, onSave, onProfile, onMessage }: { provider: Provider; saved: boolean; onSave: () => void; onProfile: () => void; onMessage: () => void }) {
-  return <article className="directory-card"><button className="directory-photo" onClick={onProfile} aria-label={`View ${provider.name} sample profile`}><img src={provider.cover} alt="" loading="lazy" /><span className="directory-trade">{provider.trade}</span></button><button className="directory-bookmark" aria-label={saved ? `Remove ${provider.name} from saved providers` : `Save ${provider.name}`} aria-pressed={saved} onClick={onSave}><Bookmark size={16} fill={saved ? 'currentColor' : 'none'} /></button><div className="directory-card-body"><button className="directory-name" onClick={onProfile}>{provider.name}</button><span className="directory-location"><MapPin size={13} /> Example area: {provider.location}</span><div className="directory-score"><span>Illustrative profile</span><i /><span>Not verified</span></div><p>{provider.description}</p><div className="directory-actions"><button className="button button-outline button-small" onClick={onProfile}>View profile</button><button className="button button-primary button-small" onClick={onMessage}><MessageCircle size={14} /> New sample chat</button></div></div></article>
+  return <article className="directory-card"><button className="directory-photo" onClick={onProfile} aria-label={`View ${provider.name} profile`}><img src={provider.cover} alt="" loading="lazy" /><span className="directory-trade">{provider.trade}</span></button><button className="directory-bookmark" aria-label={saved ? `Remove ${provider.name} from saved providers` : `Save ${provider.name}`} aria-pressed={saved} onClick={onSave}><Bookmark size={16} fill={saved ? 'currentColor' : 'none'} /></button><div className="directory-card-body"><button className="directory-name" onClick={onProfile}>{provider.name}</button><span className="directory-location"><MapPin size={13} /> {provider.location}</span><div className="directory-score"><span>Profile</span><i /><span>Not verified</span></div><p>{provider.description}</p><div className="directory-actions"><button className="button button-outline button-small" onClick={onProfile}>View profile</button><button className="button button-primary button-small" onClick={onMessage}><MessageCircle size={14} /> Message</button></div></div></article>
 }
 
 function SavedPage({ savedProviders, onBrowse, onProvider, onMessage, onRemove }: { savedProviders: Provider[]; onBrowse: () => void; onProvider: (id: string) => void; onMessage: (id: string) => void; onRemove: (id: string) => void }) {
@@ -894,8 +881,8 @@ function ReceiptPage({ onBack, onDownload }: { onBack: () => void; onDownload: (
   return <div className="receipt-page"><div className="page-intro"><div><div className="eyebrow">CASE-STUDY PREVIEW</div><h2>Sample cost summary</h2><p>Illustrative job costs from the case-study flow.</p></div><button className="button button-outline" onClick={onBack}><ArrowLeft size={15} /> Back</button></div><section className="content-card receipt-card"><div className="receipt-success"><span><Info size={18} /></span><h3>No payment was made</h3><p>This printable summary is not a receipt or proof of payment.</p></div><div className="receipt-meta receipt-service"><span>Provider<strong>Femi Plumbing Pro (sample)</strong></span><span>Service<strong>Pipe leak repair (sample)</strong></span><span>Area<strong>Port Harcourt (example)</strong></span></div><div className="price-lines receipt-prices"><span>Labour<strong>₦15,000</strong></span><span>Call-out fee<strong>₦2,000</strong></span><span>Shut-off valve<strong>₦2,500</strong></span><span className="total-line">Example total<strong>₦19,500</strong></span></div><div className="receipt-released"><Info size={18} /><span><strong>Sample data only</strong><small>No provider, bank, or payment service was contacted.</small></span></div><button className="button button-primary" onClick={onDownload}><FileText size={16} /> Print or save summary</button><p className="receipt-demo-note">A live receipt requires a connected booking and payment backend.</p></section></div>
 }
 
-function SettingsPage({ onReset, savedCount, onBrowse, onAccount, onSaved, onPrivacy, onHelp, onAbout, onProviderJoin }: { onReset: () => void; savedCount: number; onBrowse: () => void; onAccount: () => void; onSaved: () => void; onPrivacy: () => void; onHelp: () => void; onAbout: () => void; onProviderJoin: () => void }) {
-  return <div className="settings-page"><div className="page-intro"><div><div className="eyebrow">MAKE FIXR YOURS</div><h2>Settings</h2><p>Manage your account, preferences, and saved providers.</p></div></div><section className="settings-grid"><article className="content-card settings-section"><h3>Discover services</h3><p>Browse local example profiles and find the right trade for your job.</p><button className="button button-primary" onClick={onBrowse}><Search size={16} /> Explore providers</button></article><article className="content-card settings-section"><h3>Account</h3><button className="settings-action-row" onClick={onAccount}><span className="setting-icon"><UserRound /></span><span><strong>Sign in or manage account</strong><small>Connect a Supabase account when configured.</small></span><ChevronRight size={16} /></button><button className="settings-action-row" onClick={onProviderJoin}><span className="setting-icon"><Wrench /></span><span><strong>Join as a provider</strong><small>Submit a listing for review.</small></span><ChevronRight size={16} /></button></article><article className="content-card settings-section"><h3>Your activity</h3><button className="settings-action-row" onClick={onSaved}><span className="setting-icon"><Bookmark /></span><span><strong>Saved providers</strong><small>{savedCount} saved provider{savedCount === 1 ? '' : 's'} on this device.</small></span><ChevronRight size={16} /></button></article><article className="content-card settings-section"><h3>Privacy &amp; support</h3><button className="settings-action-row" onClick={onPrivacy}><span className="setting-icon"><ShieldCheck /></span><span><strong>Privacy &amp; safety</strong><small>Learn what this site does and does not provide.</small></span><ChevronRight size={16} /></button><button className="settings-action-row" onClick={onHelp}><span className="setting-icon"><CircleHelp /></span><span><strong>Help centre</strong><small>Answers to common questions.</small></span><ChevronRight size={16} /></button><button className="settings-action-row" onClick={onAbout}><span className="setting-icon"><Info /></span><span><strong>About Fixr</strong><small>Learn about the marketplace and its current status.</small></span><ChevronRight size={16} /></button></article><article className="content-card settings-section settings-clear"><h3>Clear this device</h3><p>Remove Fixr’s locally saved preferences, shortlist, and case-study progress from this browser.</p><button className="button button-outline" onClick={onReset}><ArrowDownLeft size={16} /> Clear browser data</button></article></section><p className="privacy-note"><Info size={15} /> Provider discovery uses illustrative sample listings until a live marketplace backend is connected. No payment is processed by Fixr.</p></div>
+function SettingsPage({ onReset, savedCount, theme, onToggleTheme, onBrowse, onAccount, onSaved, onPrivacy, onHelp, onAbout, onProviderJoin }: { onReset: () => void; savedCount: number; theme: 'light' | 'dark'; onToggleTheme: () => void; onBrowse: () => void; onAccount: () => void; onSaved: () => void; onPrivacy: () => void; onHelp: () => void; onAbout: () => void; onProviderJoin: () => void }) {
+  return <div className="settings-page"><div className="page-intro"><div><div className="eyebrow">MAKE FIXR YOURS</div><h2>Settings</h2><p>Manage your account, preferences, and saved providers.</p></div></div><section className="settings-grid"><article className="content-card settings-section"><h3>Appearance</h3><div className="settings-action-row"><span className="setting-icon">{theme === 'dark' ? <Moon /> : <Sun />}</span><span><strong>Dark mode</strong><small>Adjust the appearance on this device.</small></span><button className="theme-control settings-theme-control" role="switch" aria-checked={theme === 'dark'} aria-label="Dark mode" onClick={onToggleTheme}><span className="theme-switch-track"><Sun size={13} /><span className="theme-switch-thumb" /><Moon size={13} /></span><span className="theme-control-label">{theme === 'dark' ? 'On' : 'Off'}</span></button></div></article><article className="content-card settings-section"><h3>Discover services</h3><p>Browse provider profiles and find the right trade for your job.</p><button className="button button-primary" onClick={onBrowse}><Search size={16} /> Explore providers</button></article><article className="content-card settings-section"><h3>Account</h3><button className="settings-action-row" onClick={onAccount}><span className="setting-icon"><UserRound /></span><span><strong>Sign in or manage account</strong><small>Connect a Supabase account when configured.</small></span><ChevronRight size={16} /></button><button className="settings-action-row" onClick={onProviderJoin}><span className="setting-icon"><Wrench /></span><span><strong>Join as a provider</strong><small>Submit a listing for review.</small></span><ChevronRight size={16} /></button></article><article className="content-card settings-section"><h3>Your activity</h3><button className="settings-action-row" onClick={onSaved}><span className="setting-icon"><Bookmark /></span><span><strong>Saved providers</strong><small>{savedCount} saved provider{savedCount === 1 ? '' : 's'} on this device.</small></span><ChevronRight size={16} /></button></article><article className="content-card settings-section"><h3>Privacy &amp; support</h3><button className="settings-action-row" onClick={onPrivacy}><span className="setting-icon"><ShieldCheck /></span><span><strong>Privacy &amp; safety</strong><small>Learn what this site does and does not provide.</small></span><ChevronRight size={16} /></button><button className="settings-action-row" onClick={onHelp}><span className="setting-icon"><CircleHelp /></span><span><strong>Help centre</strong><small>Answers to common questions.</small></span><ChevronRight size={16} /></button><button className="settings-action-row" onClick={onAbout}><span className="setting-icon"><Info /></span><span><strong>About Fixr</strong><small>Learn about the marketplace and its current status.</small></span><ChevronRight size={16} /></button></article><article className="content-card settings-section settings-clear"><h3>Clear this device</h3><p>Remove Fixr’s locally saved preferences, shortlist, and messages from this browser.</p><button className="button button-outline" onClick={onReset}><ArrowDownLeft size={16} /> Clear browser data</button></article></section><p className="privacy-note"><Info size={15} /> Provider discovery is not connected to a live marketplace. No payment is processed by Fixr.</p></div>
 }
 
 export default App
